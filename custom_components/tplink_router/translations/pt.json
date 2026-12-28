@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "Modulação DSL"
+      },
+      "dsl_annex": {
+        "name": "Anexo DSL"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Velocidade atual de download"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Velocidade atual de upload"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Velocidade máxima de download"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Velocidade máxima de upload"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "Margem SNR de download"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "Margem SNR de upload"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Atenuação da linha de download"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Atenuação da linha de upload"
+      },
       "guest_wifi_clients_total": {
         "name": "Total de clientes Wi‑Fi convidados"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL ligada"
+      },
       "port_connectivity": {
         "name": "Conectividade da porta {port}"
       }

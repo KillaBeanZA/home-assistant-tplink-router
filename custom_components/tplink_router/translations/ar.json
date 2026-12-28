@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "تعديل DSL"
+      },
+      "dsl_annex": {
+        "name": "ملحق DSL"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "معدل التنزيل الحالي"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "معدل الرفع الحالي"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "الحد الأقصى لمعدل التنزيل"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "الحد الأقصى لمعدل الرفع"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "هامش SNR للتنزيل"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "هامش SNR للرفع"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "توهين خط التنزيل"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "توهين خط الرفع"
+      },
       "guest_wifi_clients_total": {
         "name": "إجمالي عملاء Wi-Fi الضيوف"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "اتصال DSL"
+      },
       "port_connectivity": {
         "name": "اتصال المنفذ {port}"
       }

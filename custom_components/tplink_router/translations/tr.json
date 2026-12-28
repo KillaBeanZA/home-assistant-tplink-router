@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL Modülasyonu"
+      },
+      "dsl_annex": {
+        "name": "DSL Annex"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Mevcut indirme hızı"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Mevcut yükleme hızı"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Maksimum indirme hızı"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Maksimum yükleme hızı"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "İndirme SNR marjı"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "Yükleme SNR marjı"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "İndirme hat zayıflaması"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Yükleme hat zayıflaması"
+      },
       "guest_wifi_clients_total": {
         "name": "Toplam misafir Wi‑Fi istemcileri"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL Bağlı"
+      },
       "port_connectivity": {
         "name": "Port {port} bağlantısı"
       }

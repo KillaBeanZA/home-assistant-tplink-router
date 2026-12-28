@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL変調方式"
+      },
+      "dsl_annex": {
+        "name": "DSL Annex"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "下り現在速度"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "上り現在速度"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "下り最大速度"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "上り最大速度"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "下りSNRマージン"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "上りSNRマージン"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "下り回線減衰"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "上り回線減衰"
+      },
       "guest_wifi_clients_total": {
         "name": "ゲストWi‑Fiクライアント合計"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL接続済み"
+      },
       "port_connectivity": {
         "name": "ポート{port}接続"
       }

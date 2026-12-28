@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL модулация"
+      },
+      "dsl_annex": {
+        "name": "DSL анекс"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Текуща скорост на изтегляне"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Текуща скорост на качване"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Максимална скорост на изтегляне"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Максимална скорост на качване"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "SNR марж на изтегляне"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "SNR марж на качване"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Затихване на линията на изтегляне"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Затихване на линията на качване"
+      },
       "guest_wifi_clients_total": {
         "name": "Общо гости Wi‑Fi клиенти"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL свързаност"
+      },
       "port_connectivity": {
         "name": "Свързаност на порт {port}"
       }

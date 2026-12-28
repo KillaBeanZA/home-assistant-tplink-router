@@ -1,12 +1,18 @@
+import asyncio
+import json
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import EntityCategory
 from tplinkrouterc6u import PortStatus, RepeaterStatus, RouterPortStatus
 
 from custom_components.tplink_router.sensor import (
+    DSL_SENSOR_TYPES,
     SERVING_CELL_SENSOR_TYPES,
     TPLinkRouterPortLinkSpeedSensor,
+    TPLinkRouterDSLSensor,
     TPLinkWifiClientsSensor,
     _status_sensor_types,
     _update_repeater_sensors,
@@ -125,6 +131,129 @@ def test_status_sensors_include_internet_status():
 
 def test_status_sensors_empty_when_all_none():
     assert _status_sensor_types(_status()) == ()
+
+
+def test_dsl_sensors_use_library_fields_units_and_preserve_zero():
+    from homeassistant.const import SIGNAL_STRENGTH_DECIBELS, UnitOfDataRate
+
+    dsl = SimpleNamespace(
+        modulation="VDSL2", annex="Annex A",
+        upstream_curr_rate=18070, downstream_curr_rate=71714,
+        upstream_max_rate=18033, downstream_max_rate=90759,
+        upstream_noise_margin=5.8, downstream_noise_margin=2.4,
+        upstream_attenuation=0.1, downstream_attenuation=9.0,
+    )
+    by_key = {sensor.description.key: sensor for sensor in DSL_SENSOR_TYPES}
+    assert by_key["dsl_downstream_current_rate"].value(dsl) == 71714
+    assert by_key["dsl_upstream_snr_margin"].value(dsl) == 5.8
+    assert by_key["dsl_downstream_line_attenuation"].value(dsl) == 9.0
+    assert (
+        by_key["dsl_downstream_current_rate"].description.native_unit_of_measurement
+        == UnitOfDataRate.KILOBITS_PER_SECOND
+    )
+    assert by_key["dsl_upstream_snr_margin"].description.native_unit_of_measurement == SIGNAL_STRENGTH_DECIBELS
+
+    zero = SimpleNamespace(upstream_curr_rate=0, upstream_noise_margin=0, upstream_attenuation=0)
+    assert by_key["dsl_upstream_current_rate"].value(zero) == 0
+    assert by_key["dsl_upstream_snr_margin"].value(zero) == 0
+    assert by_key["dsl_upstream_line_attenuation"].value(zero) == 0
+
+
+def test_dsl_sensor_missing_measurement_is_unavailable():
+    from custom_components.tplink_router.sensor import TPLinkRouterSensor
+
+    coordinator = SimpleNamespace(
+        unique_id="router", device_info=None, dsl_status=SimpleNamespace(status="Up"),
+    )
+    entity = TPLinkRouterSensor(coordinator, DSL_SENSOR_TYPES[0])
+    assert entity.native_value is None
+    assert entity.available is False
+
+
+def test_dsl_sensors_are_unavailable_after_overall_coordinator_failure():
+    from custom_components.tplink_router.binary_sensor import TPLinkRouterDSLConnectedSensor
+
+    coordinator = SimpleNamespace(
+        unique_id="router", device_info=None, last_update_success=False,
+        dsl_status=SimpleNamespace(downstream_curr_rate=71714, is_up=True),
+    )
+    entities = [TPLinkRouterDSLSensor(coordinator, sensor) for sensor in DSL_SENSOR_TYPES]
+    entities.append(TPLinkRouterDSLConnectedSensor(coordinator))
+    assert len(entities) == 11
+    assert all(not entity.available for entity in entities)
+
+
+def test_dsl_connected_sensor_distinguishes_disconnected_line():
+    from custom_components.tplink_router.binary_sensor import TPLinkRouterDSLConnectedSensor
+
+    coordinator = SimpleNamespace(
+        unique_id="router", device_info=None, last_update_success=True,
+        dsl_status=SimpleNamespace(status="Down", is_up=False),
+    )
+    entity = TPLinkRouterDSLConnectedSensor(coordinator)
+    assert entity.is_on is False
+    assert entity.available is True
+
+
+def test_dsl_entity_unique_ids_and_registration_count():
+    from custom_components.tplink_router.binary_sensor import TPLinkRouterDSLConnectedSensor
+
+    coordinator = SimpleNamespace(
+        unique_id="entry-1", device_info=None, last_update_success=True,
+        dsl_status=SimpleNamespace(is_up=True), dsl_supported=True,
+    )
+    entities = [TPLinkRouterDSLSensor(coordinator, sensor) for sensor in DSL_SENSOR_TYPES]
+    entities.append(TPLinkRouterDSLConnectedSensor(coordinator))
+    assert len(entities) == 11
+    assert len({entity.unique_id for entity in entities}) == 11
+    assert all(entity.unique_id.startswith("entry-1_tplink_router_") for entity in entities)
+
+
+def test_dsl_platform_setup_registers_fixed_entities_once():
+    from custom_components.tplink_router import DOMAIN
+    from custom_components.tplink_router.binary_sensor import async_setup_entry as setup_binary
+    from custom_components.tplink_router.sensor import async_setup_entry as setup_sensor
+
+    status = _status()
+    status.devices = []
+    coordinator = SimpleNamespace(
+        unique_id="entry-1", device_info=None, last_update_success=True,
+        status=status, lte_status=None, serving_cells=None,
+        vpn_server_status=None, reservations=None, port_status=None,
+        repeater_status=None, mesh_nodes=None, mesh_ap_list=None,
+        wifi_passwords=None, dsl_status=SimpleNamespace(is_up=True), dsl_supported=True,
+        async_add_listener=Mock(return_value=lambda: None),
+    )
+    hass = SimpleNamespace(data={DOMAIN: {"entry-1": coordinator}})
+    entry = SimpleNamespace(
+        entry_id="entry-1", data={"support_tracker": False},
+        async_on_unload=Mock(),
+    )
+    sensor_added = []
+    asyncio.run(setup_sensor(hass, entry, lambda entities, *_: sensor_added.extend(entities)))
+    assert len([entity for entity in sensor_added if entity.entity_description.key.startswith("dsl_")]) == 10
+    coordinator.async_add_listener.call_args.args[0]()
+    assert len([entity for entity in sensor_added if entity.entity_description.key.startswith("dsl_")]) == 10
+
+    binary_added = []
+    coordinator.async_add_listener.reset_mock()
+    asyncio.run(setup_binary(hass, entry, lambda entities, *_: binary_added.extend(entities)))
+    assert len(binary_added) == 1
+    coordinator.async_add_listener.call_args.args[0]()
+    assert len(binary_added) == 1
+
+
+def test_dsl_translation_keys_match_across_locales():
+    translations = Path(__file__).parents[1] / "custom_components" / "tplink_router" / "translations"
+    expected = None
+    for path in sorted(translations.glob("*.json")):
+        entity = json.loads(path.read_text())["entity"]
+        keys = {
+            "sensor": {key for key in entity["sensor"] if key.startswith("dsl_")},
+            "binary_sensor": {key for key in entity["binary_sensor"] if key.startswith("dsl_")},
+        }
+        expected = keys if expected is None else expected
+        assert keys == expected
 
 
 def _port_coordinator(ports):

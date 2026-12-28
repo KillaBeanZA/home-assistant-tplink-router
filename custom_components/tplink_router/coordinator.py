@@ -143,6 +143,22 @@ def collect_repeater_status(
     )
 
 
+def collect_dsl_status(
+    router: AbstractRouter,
+    logger: Logger,
+) -> Any | None:
+    """Read DSL status when the client exposes it; failures return no current payload."""
+    getter = getattr(router, "get_dsl_status", None)
+    if getter is None:
+        return None
+    return safe_call(
+        getter,
+        logger,
+        "fetch DSL status",
+        level=logging.DEBUG,
+    )
+
+
 def collect_status(
         router: AbstractRouter,
         lte_status: LTEStatus | None,
@@ -159,10 +175,13 @@ def collect_status(
         blocked_devices: list[BlockedDevice] | None = None,
         poll_access_control_status: bool = True,
         repeater_status: RepeaterStatus | None = None,
+        dsl_status: Any | None = None,
+        dsl_supported: bool | None = None,
 ) -> tuple[Status, LTEStatus | None, list[ServingCell] | None, VPNStatus | None,
            VpnClientStatus | None, list[PortStatus | RouterPortStatus] | None, list[SMS] | None,
            list[IPv4Reservation] | None, list[MeshNode] | None, list[MeshApClients] | None, bool | None,
-           AccessControlStatus | None, list[BlockedDevice] | None, RepeaterStatus | None]:
+           AccessControlStatus | None, list[BlockedDevice] | None, RepeaterStatus | None,
+           Any | None]:
     """Gather all status data from the router; a failing SMS fetch must not break the update."""
     status = router.get_status()
     sms_list = None
@@ -206,6 +225,10 @@ def collect_status(
     repeater_status = collect_repeater_status(
         router, logger, default=repeater_status
     )
+    if dsl_supported is None:
+        dsl_supported = dsl_status is not None
+    if dsl_supported:
+        dsl_status = collect_dsl_status(router, logger)
     return (
         status,
         lte_status,
@@ -221,6 +244,7 @@ def collect_status(
         access_control,
         blocked_devices,
         repeater_status,
+        dsl_status,
     )
 
 
@@ -251,6 +275,8 @@ class TPLinkRouterCoordinator(DataUpdateCoordinator):
             access_control: AccessControlStatus | None = None,
             blocked_devices: list[BlockedDevice] | None = None,
             repeater_status: RepeaterStatus | None = None,
+            dsl_status: Any | None = None,
+            dsl_supported: bool = False,
             wifi_passwords: dict[str, dict[str, Any]] | None = None,
             wifi_password_unsupported: set[str] | None = None,
     ) -> None:
@@ -274,6 +300,9 @@ class TPLinkRouterCoordinator(DataUpdateCoordinator):
         self.mesh_ap_list: list[MeshApClients] | None = mesh_ap_list
         # None when the client has no repeater API; otherwise the last successful reading.
         self.repeater_status = repeater_status
+        # None means the optional DSL API is unsupported or failed its setup probe.
+        self.dsl_status = dsl_status
+        self.dsl_supported = dsl_supported
         self.led_status: bool | None = led_status
         # None means Access Control is unsupported: no entities and no polling.
         self.access_control: AccessControlStatus | None = access_control
@@ -497,6 +526,8 @@ class TPLinkRouterCoordinator(DataUpdateCoordinator):
                     self.blocked_devices,
                     poll_access_control_status=poll_ac_status,
                     repeater_status=self.repeater_status,
+                    dsl_status=getattr(self, "dsl_status", None),
+                    dsl_supported=getattr(self, "dsl_supported", False),
                 )
                 if poll_wifi_passwords:
                     # Tests construct coordinators without calling __init__.
@@ -552,6 +583,7 @@ class TPLinkRouterCoordinator(DataUpdateCoordinator):
                         self.access_control,
                         self.blocked_devices,
                         self.repeater_status,
+                        self.dsl_status,
                     ) = await self.hass.async_add_executor_job(update_once)
 
                 if sms_list is not None:

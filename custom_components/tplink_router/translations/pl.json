@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "Modulacja DSL"
+      },
+      "dsl_annex": {
+        "name": "Aneks DSL"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Bieżąca prędkość pobierania"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Bieżąca prędkość wysyłania"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Maksymalna prędkość pobierania"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Maksymalna prędkość wysyłania"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "Margines SNR pobierania"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "Margines SNR wysyłania"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Tłumienie linii pobierania"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Tłumienie linii wysyłania"
+      },
       "guest_wifi_clients_total": {
         "name": "Łączna liczba klientów Wi‑Fi gościnnego"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL połączone"
+      },
       "port_connectivity": {
         "name": "Łączność portu {port}"
       }

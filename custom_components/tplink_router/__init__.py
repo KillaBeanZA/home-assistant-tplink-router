@@ -39,6 +39,7 @@ from .coordinator import (
     collect_mesh_clients,
     collect_mesh_nodes,
     collect_repeater_status,
+    collect_dsl_status,
     enrich_status_with_mesh_clients,
     supports_access_control,
     supports_led_control,
@@ -201,6 +202,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         client.__class__.__name__,
                         err,
                     )
+            # Probe once so DSL entities are created before the first interval.
+            # A returned object, including a disconnected or empty status, keeps
+            # polling; None means the optional API is unsupported or unavailable.
+            dsl_status = None
+            dsl_supported = False
+            if hasattr(client, "get_dsl_status"):
+                dsl_status = collect_dsl_status(client, _LOGGER)
+                dsl_supported = dsl_status is not None
             sms_list = None
             if hasattr(client, "get_sms") and lte_stat is not None:
                 try:
@@ -286,6 +295,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 blocked_devices,
                 collect_repeater_status(client, _LOGGER),
                 wifi_passwords,
+                dsl_status,
+                dsl_supported,
             )
 
         (
@@ -305,6 +316,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             blocked_devices,
             repeater_status,
             wifi_passwords,
+            dsl_status,
+            dsl_supported,
         ) = await hass.async_add_executor_job(
             TPLinkRouterCoordinator.request, client, callback
         )
@@ -336,6 +349,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                                           access_control=access_control,
                                           blocked_devices=blocked_devices,
                                           repeater_status=repeater_status,
+                                          dsl_status=dsl_status,
+                                          dsl_supported=dsl_supported,
                                           wifi_passwords=wifi_passwords,
                                           wifi_password_unsupported=wifi_password_unsupported)
 

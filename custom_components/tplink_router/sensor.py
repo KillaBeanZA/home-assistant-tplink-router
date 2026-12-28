@@ -28,6 +28,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 import homeassistant.util.dt as dt_util
 from .const import DOMAIN, CONF_SUPPORT_TRACKER
 from .utils import allowlist_macs, mac_allowed
+from .utils import dsl_value
 from .coordinator import TPLinkRouterCoordinator
 from .entity_ids import TPLinkStableObjectIdMixin, stable_object_id
 from .port import find_port_status, update_port_items
@@ -80,6 +81,11 @@ class TPLinkRouterServingCellSensorConfig(TPLinkRouterSensorConfigBase[list[Serv
 @dataclass
 class TPLinkRouterMeshNodeSensorConfig(TPLinkRouterSensorConfigBase[MeshNode]):
     sensor_type: str = "mesh_node"
+
+
+@dataclass
+class TPLinkRouterDSLSensorConfig(TPLinkRouterSensorConfigBase[Any]):
+    sensor_type: str = "dsl_status"
 
 
 _NT_NR = 8
@@ -240,6 +246,60 @@ SENSOR_TYPES = (
             icon="mdi:web",
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
+    ),
+)
+
+DSL_SENSOR_TYPES = (
+    TPLinkRouterDSLSensorConfig(
+        value=lambda status: dsl_value(status, "modulation"),
+        description=SensorEntityDescription(
+            key="dsl_modulation", translation_key="dsl_modulation", icon="mdi:transit-connection-variant",
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    TPLinkRouterDSLSensorConfig(
+        value=lambda status: dsl_value(status, "annex"),
+        description=SensorEntityDescription(
+            key="dsl_annex", translation_key="dsl_annex", icon="mdi:lan-connect",
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    *(
+        TPLinkRouterDSLSensorConfig(
+            value=lambda status, field=field: dsl_value(status, field),
+            description=SensorEntityDescription(
+                key=key,
+                translation_key=key,
+                device_class=SensorDeviceClass.DATA_RATE,
+                native_unit_of_measurement=UnitOfDataRate.KILOBITS_PER_SECOND,
+                state_class=SensorStateClass.MEASUREMENT,
+                entity_category=EntityCategory.DIAGNOSTIC,
+            ),
+        )
+        for key, field in (
+            ("dsl_downstream_current_rate", "downstream_curr_rate"),
+            ("dsl_upstream_current_rate", "upstream_curr_rate"),
+            ("dsl_downstream_maximum_rate", "downstream_max_rate"),
+            ("dsl_upstream_maximum_rate", "upstream_max_rate"),
+        )
+    ),
+    *(
+        TPLinkRouterDSLSensorConfig(
+            value=lambda status, field=field, alias=alias: dsl_value(status, field, alias),
+            description=SensorEntityDescription(
+                key=key,
+                translation_key=key,
+                native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
+                state_class=SensorStateClass.MEASUREMENT,
+                entity_category=EntityCategory.DIAGNOSTIC,
+            ),
+        )
+        for key, field, alias in (
+            ("dsl_downstream_snr_margin", "downstream_noise_margin", "downstream_snr_margin"),
+            ("dsl_upstream_snr_margin", "upstream_noise_margin", "upstream_snr_margin"),
+            ("dsl_downstream_line_attenuation", "downstream_attenuation", "downstream_line_attenuation"),
+            ("dsl_upstream_line_attenuation", "upstream_attenuation", "upstream_line_attenuation"),
+        )
     ),
 )
 
@@ -912,6 +972,10 @@ async def async_setup_entry(
         for sensor in VPN_SERVER_SENSOR_TYPES:
             sensors.append(TPLinkRouterSensor(coordinator, sensor))
 
+    if coordinator.dsl_supported:
+        for sensor in DSL_SENSOR_TYPES:
+            sensors.append(TPLinkRouterDSLSensor(coordinator, sensor))
+
     if coordinator.reservations is not None:
         sensors.append(TPLinkRouterReservationsSensor(coordinator))
 
@@ -1010,6 +1074,14 @@ class TPLinkRouterSensor(
     @property
     def available(self) -> bool:
         return self.native_value is not None
+
+
+class TPLinkRouterDSLSensor(TPLinkRouterSensor):
+    """DSL readings are unavailable while the coordinator update is failing."""
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success and super().available
 
 
 class TPLinkRouterRepeaterSensor(TPLinkRouterSensor):

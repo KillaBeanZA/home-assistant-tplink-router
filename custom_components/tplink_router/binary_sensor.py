@@ -10,6 +10,7 @@ from .const import DOMAIN
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .coordinator import TPLinkRouterCoordinator
+from .utils import dsl_value
 from .entity_ids import TPLinkStableObjectIdMixin, stable_object_id
 from .port import find_port_status, update_port_items
 
@@ -31,6 +32,9 @@ async def async_setup_entry(
 
     entry.async_on_unload(coordinator.async_add_listener(coordinator_updated))
     coordinator_updated()
+
+    if coordinator.dsl_supported:
+        async_add_entities([TPLinkRouterDSLConnectedSensor(coordinator)])
 
 
 class TPLinkRouterPortConnectivitySensor(
@@ -73,3 +77,35 @@ class TPLinkRouterPortConnectivitySensor(
     @property
     def available(self) -> bool:
         return super().available and self._current_port_status is not None
+
+
+class TPLinkRouterDSLConnectedSensor(
+    TPLinkStableObjectIdMixin, CoordinatorEntity[TPLinkRouterCoordinator], BinarySensorEntity
+):
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: TPLinkRouterCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_device_info = coordinator.device_info
+        self.entity_description = BinarySensorEntityDescription(
+            key="dsl_connected",
+            translation_key="dsl_connected",
+            device_class=BinarySensorDeviceClass.CONNECTIVITY,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        )
+        self._attr_unique_id = f"{coordinator.unique_id}_{DOMAIN}_dsl_connected"
+
+    @property
+    def is_on(self) -> bool | None:
+        status = dsl_value(self.coordinator.dsl_status, "is_up")
+        if status is None:
+            status = dsl_value(self.coordinator.dsl_status, "status", "connection_status")
+        if status is None:
+            return None
+        if isinstance(status, bool):
+            return status
+        return str(status).strip().lower() in {"up", "connected", "online", "on", "true"}
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.is_on is not None

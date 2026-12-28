@@ -108,6 +108,17 @@ def safe_call(
         return default
 
 
+def dsl_value(status: Any, *names: str) -> Any:
+    """Read a DSL field, accepting the library's noise-margin spelling."""
+    if status is None:
+        return None
+    for name in names:
+        value = getattr(status, name, None)
+        if value is not None:
+            return value
+    return None
+
+
 def prefer(current: Any, last_known: Any, fallback: Any = "") -> Any:
     """Routers report missing hostname/IP as blank or ``0.0.0.0``; keep the last real value."""
     if current is not None and current != "" and str(current) != "0.0.0.0":

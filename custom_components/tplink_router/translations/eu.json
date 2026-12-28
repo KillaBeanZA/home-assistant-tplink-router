@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL modulazioa"
+      },
+      "dsl_annex": {
+        "name": "DSL eranskina"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Beheranzko uneko abiadura"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Goranzko uneko abiadura"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Beheranzko gehieneko abiadura"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Goranzko gehieneko abiadura"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "Beheranzko SNR marjina"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "Goranzko SNR marjina"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Beheranzko linearen atenuazioa"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Goranzko linearen atenuazioa"
+      },
       "guest_wifi_clients_total": {
         "name": "Gonbidatuen Wi-Fi sareko bezeroak guztira"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL konektatuta"
+      },
       "port_connectivity": {
         "name": "{port} atakaren konektibitatea"
       }

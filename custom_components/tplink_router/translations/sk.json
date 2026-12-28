@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL modulácia"
+      },
+      "dsl_annex": {
+        "name": "DSL Annex"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Aktuálna rýchlosť sťahovania"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Aktuálna rýchlosť odosielania"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Maximálna rýchlosť sťahovania"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Maximálna rýchlosť odosielania"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "SNR rezerva sťahovania"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "SNR rezerva odosielania"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Útlm linky sťahovania"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Útlm linky odosielania"
+      },
       "guest_wifi_clients_total": {
         "name": "Celkom klientov hosťovskej Wi‑Fi"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL pripojené"
+      },
       "port_connectivity": {
         "name": "Pripojenie portu {port}"
       }

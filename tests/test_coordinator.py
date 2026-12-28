@@ -14,6 +14,7 @@ from custom_components.tplink_router.coordinator import (
     collect_mesh_nodes,
     collect_status,
     enrich_status_with_mesh_clients,
+    collect_dsl_status,
 )
 
 
@@ -101,6 +102,8 @@ def _bare_coordinator(**overrides):
     coord.mesh_nodes = None
     coord.mesh_ap_list = None
     coord.repeater_status = None
+    coord.dsl_status = None
+    coord.dsl_supported = False
     coord.led_status = None
     coord.access_control = None
     coord.blocked_devices = None
@@ -142,6 +145,67 @@ def test_collect_status_refreshes_port_status_when_enabled():
     )
     assert result[5] == ["PORT_OK"]
     assert router.port_calls == 1
+
+
+def test_collect_dsl_status_is_optional_and_polled_once_per_status_update():
+    class Router(FakeRouter):
+        def __init__(self):
+            super().__init__()
+            self.calls = 0
+
+        def get_dsl_status(self):
+            self.calls += 1
+            return SimpleNamespace(status="Up", is_up=True)
+
+    router = Router()
+    first = collect_dsl_status(router, logging.getLogger("test"))
+    result = collect_status(
+        router, None, None, None, None, None, None, logging.getLogger("test"),
+        dsl_status=first,
+    )
+    assert result[-1].is_up is True
+    assert router.calls == 2
+
+
+def test_collect_dsl_status_recovers_after_failure_and_none_response():
+    first_status = SimpleNamespace(status="Up", is_up=True, downstream_curr_rate=70000)
+    recovered_status = SimpleNamespace(status="Up", is_up=True, downstream_curr_rate=71000)
+    router = Mock()
+    router.get_dsl_status = Mock(
+        side_effect=[first_status, TimeoutError("DSL page timed out"), None, recovered_status]
+    )
+    logger = logging.getLogger("test")
+
+    assert collect_dsl_status(router, logger) is first_status
+    assert collect_status(
+        router, None, None, None, None, None, None, logger,
+        dsl_status=first_status, dsl_supported=True,
+    )[-1] is None
+    assert collect_status(
+        router, None, None, None, None, None, None, logger,
+        dsl_status=None, dsl_supported=True,
+    )[-1] is None
+    assert collect_status(
+        router, None, None, None, None, None, None, logger,
+        dsl_status=None, dsl_supported=True,
+    )[-1] is recovered_status
+    assert recovered_status.downstream_curr_rate == 71000
+    assert router.get_dsl_status.call_count == 4
+
+
+def test_collect_dsl_status_returns_none_without_optional_method():
+    assert collect_dsl_status(object(), logging.getLogger("test")) is None
+
+
+def test_collect_status_does_not_poll_unsupported_dsl_router():
+    router = FakeRouter()
+    router.get_dsl_status = Mock()
+    result = collect_status(
+        router, None, None, None, None, None, None, logging.getLogger("test"),
+        dsl_supported=False,
+    )
+    assert result[-1] is None
+    router.get_dsl_status.assert_not_called()
 
 
 def test_collect_status_skips_port_status_when_disabled():
@@ -570,14 +634,15 @@ def test_collect_status_reads_repeater_backhaul_in_existing_session():
             router, None, None, None, None, None, None, logger, repeater_status=repeater_status
         )
 
-    last = TPLinkRouterCoordinator.request(router, update)[-1]
+    # collect_status returns repeater_status at index 13; DSL status is index 14.
+    last = TPLinkRouterCoordinator.request(router, update)[13]
     assert last is calls.get_repeater_status.return_value
     assert [call[0] for call in calls.mock_calls] == ["authorize", "get_repeater_status", "logout"]
 
     router.get_repeater_status.side_effect = OSError("transient connection failure")
     status = TPLinkRouterCoordinator.request(router, lambda: update(repeater_status=last))
     assert status[0] == "STATUS_OK"
-    assert status[-1] is last
+    assert status[13] is last
 
     status = TPLinkRouterCoordinator.request(router, update)
-    assert status[-1] is None
+    assert status[13] is None

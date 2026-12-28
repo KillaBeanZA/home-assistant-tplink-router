@@ -156,6 +156,36 @@
   },
   "entity": {
     "sensor": {
+      "dsl_modulation": {
+        "name": "DSL-modulering"
+      },
+      "dsl_annex": {
+        "name": "DSL Annex"
+      },
+      "dsl_downstream_current_rate": {
+        "name": "Aktuell nedströms hastighet"
+      },
+      "dsl_upstream_current_rate": {
+        "name": "Aktuell uppströms hastighet"
+      },
+      "dsl_downstream_maximum_rate": {
+        "name": "Maximal nedströms hastighet"
+      },
+      "dsl_upstream_maximum_rate": {
+        "name": "Maximal uppströms hastighet"
+      },
+      "dsl_downstream_snr_margin": {
+        "name": "SNR-marginal nedströms"
+      },
+      "dsl_upstream_snr_margin": {
+        "name": "SNR-marginal uppströms"
+      },
+      "dsl_downstream_line_attenuation": {
+        "name": "Linjeförlust nedströms"
+      },
+      "dsl_upstream_line_attenuation": {
+        "name": "Linjeförlust uppströms"
+      },
       "guest_wifi_clients_total": {
         "name": "Totalt antal gäst-wifi-klienter"
       },
@@ -412,6 +442,9 @@
       }
     },
     "binary_sensor": {
+      "dsl_connected": {
+        "name": "DSL ansluten"
+      },
       "port_connectivity": {
         "name": "Portanslutning {port}"
       }

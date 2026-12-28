@@ -286,6 +286,26 @@ def test_async_setup_entry_keeps_wifi_passwords_when_get_wifi_works():
     assert coordinator.wifi_passwords["host_2g"]["password"] == "secret"
 
 
+def test_async_setup_entry_disables_dsl_when_probe_fails(caplog):
+    client = _WifiProbeClient(Mock(side_effect=RuntimeError("DSL page unavailable")))
+    client.get_dsl_status = client.get_wifi
+    entry = _entry()
+    coordinator = _setup_wifi_probe(entry, client, caplog)
+    client.get_dsl_status.assert_called_once()
+    assert coordinator.dsl_status is None
+    assert "fetch DSL status" in caplog.text
+
+
+def test_async_setup_entry_enables_dsl_after_successful_probe():
+    dsl_status = SimpleNamespace(status="Up", is_up=True)
+    client = _WifiProbeClient(Mock())
+    client.get_dsl_status = Mock(return_value=dsl_status)
+    coordinator = _setup_wifi_probe(_entry(), client)
+    client.get_dsl_status.assert_called_once()
+    assert coordinator.dsl_supported is True
+    assert coordinator.dsl_status is dsl_status
+
+
 def test_async_unload_entry_stops_coordinator_before_platforms():
     call_order: list[str] = []
 
